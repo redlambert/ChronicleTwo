@@ -36,6 +36,7 @@
 #include "dynamicanime.hpp"
 #include "effect.hpp"
 #include "gameutil.hpp"
+#include "log/log.hpp"
 #include "mg_dataset.hpp"
 #include "mg_math.hpp"
 #include "mg_shadow.hpp"
@@ -3378,6 +3379,32 @@ void EnterTextureSet(const std::shared_ptr<Document> &document, std::size_t inde
         datapacks::TraceTimer prefetch_timer("model.prefetch_images_us");
         PrefetchImages(sources);
     }
+    // Diagnostic: an IMG slot above 0 lays an extra texture set over a character that is already loaded (an event
+    // face over Max, for one). Log what it enters and what each name already pointed at, to trace broken faces.
+    if (character != nullptr && slot != 0) {
+        CT_LOG_INFO(Gfx, "texture overlay: slot {} block {} suffix '{}' from '{}': {} entries", slot,
+                    options.texture_block, std::string(textures->name_suffix), cached->source,
+                    cached->entries.size());
+        for (const auto &entry : cached->entries) {
+            const auto        name = PictureName(entry, textures->name_suffix);
+            const mgCTexture *existing = textures->SearchHash(name.data(), -1);
+            std::string       selectors;
+            for (const auto &variant : entry.variants) {
+                selectors += selectors.empty() ? variant.selector : "," + variant.selector;
+            }
+            CT_LOG_INFO(Gfx,
+                        "texture overlay:   {} '{}' {}x{} {}bpp picture {} block+{} no_image {} variants [{}] script {} | "
+                        "existing: {}",
+                        entry.type, name, entry.width, entry.height, entry.bpp, entry.picture, entry.block,
+                        entry.no_image, selectors, entry.script.size(),
+                        existing == nullptr
+                            ? std::string("none")
+                            : std::format("block {} {}x{} {}bpp", static_cast<int>(existing->block),
+                                          static_cast<int>(existing->width), static_cast<int>(existing->height),
+                                          static_cast<int>(existing->bpp)));
+        }
+    }
+
     datapacks::TraceTimer native_timer("model.enter_native_set_us");
     MgTextureEnterNativeSet(
         textures, options.texture_block, *cached, memory,

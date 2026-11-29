@@ -5,13 +5,16 @@
 #include <cmath>
 #include <cstdio>
 #include <cstring>
+#include <format>
 #include <limits>
+#include <string>
 #include <string_view>
 #include <unordered_map>
 #include <utility>
 #include <vector>
 
 #include "log/game_output.hpp"
+#include "log/log.hpp"
 #include "mg_drawenv.hpp"
 #include "mg_drawprim.hpp"
 #include "mg_frame.hpp"
@@ -823,6 +826,64 @@ void mgRect<int>::Set(int new_left, int new_top, int new_right, int new_bottom) 
     bottom = new_bottom;
 }
 
+namespace {
+
+const char *AnimationModeName(texture_catalog::AnimationMode mode) {
+    switch (mode) {
+        case texture_catalog::AnimationMode::Draw:
+            return "draw";
+        case texture_catalog::AnimationMode::Copy:
+            return "copy";
+        case texture_catalog::AnimationMode::CopyVariant:
+            return "copy-variant";
+    }
+    return "?";
+}
+
+std::string TextureName(const mgCTexture *texture) {
+    return std::string(texture->name, strnlen(texture->name, sizeof texture->name));
+}
+
+/**
+ * Diagnostic: logs each distinct texture animation record once (face expressions are texture animations),
+ * with both textures' names, sizes, palette variants and rectangles, to trace broken event faces.
+ */
+void LogTexAnimeRecord(int block, int group, const mgCTexAnimeData *data) {
+    static std::unordered_map<std::string, int> seen;
+    static int                                  logged = 0;
+
+    if (logged >= 600) {
+        return;
+    }
+
+    const mgCTexture *src = data->src_tex;
+    const mgCTexture *dest = data->dest_tex;
+    const std::string key = std::format("{}|{}|{}|{}|{}|{}|{}|{}|{}|{}", static_cast<const void *>(src),
+                                        static_cast<const void *>(dest), static_cast<int>(data->type),
+                                        data->src_x, data->src_y, data->src_w, data->src_h, data->dest_x,
+                                        data->dest_y,
+                                        std::string(MgTextureVariantSelector(src)));
+
+    if (!seen.emplace(key, 1).second) {
+        return;
+    }
+
+    ++logged;
+    CT_LOG_INFO(Gfx,
+                "tex anime: block {} group {} type {} | src '{}' {}x{} {}bpp {} variant '{}' rect {:.2f},{:.2f} {:.2f}x{:.2f} "
+                "| dest '{}' {}x{} {}bpp {} variant '{}' at {:.2f},{:.2f} {:.2f}x{:.2f} | clut_copy {}",
+                block, group, static_cast<int>(data->type), TextureName(src), static_cast<int>(src->width),
+                static_cast<int>(src->height), static_cast<int>(src->bpp), AnimationModeName(MgTextureAnimationMode(src)),
+                std::string(MgTextureVariantSelector(src)),
+                data->src_x / 16.0, data->src_y / 16.0, data->src_w / 16.0, data->src_h / 16.0, TextureName(dest),
+                static_cast<int>(dest->width), static_cast<int>(dest->height), static_cast<int>(dest->bpp),
+                AnimationModeName(MgTextureAnimationMode(dest)), std::string(MgTextureVariantSelector(dest)),
+                data->dest_x / 16.0, data->dest_y / 16.0, data->dest_w / 16.0, data->dest_h / 16.0,
+                static_cast<int>(data->clut_copy));
+}
+
+} // namespace
+
 void mgCTextureAnime::TexAnime(int texb, sceVif1Packet * /*unused*/) {
     int                     i = 0;
     int                     group = 0;
@@ -896,6 +957,8 @@ void mgCTextureAnime::TexAnime(int texb, sceVif1Packet * /*unused*/) {
             }
 
             mgCTexture *src = data->src_tex;
+
+            LogTexAnimeRecord(texb, group, data);
 
             if (MgTextureAnimationMode(src) == texture_catalog::AnimationMode::CopyVariant &&
                 MgTextureAnimationMode(data->dest_tex) == texture_catalog::AnimationMode::CopyVariant &&
