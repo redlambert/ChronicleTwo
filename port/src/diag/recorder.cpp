@@ -320,7 +320,7 @@ void SampleZones() {
 // every tick that drops an image at stock clocks, not only the long hitches.
 constexpr double kTraceLongFrameMs = 36.0;
 
-const char *ZoneName(std::size_t slot) {
+const char *ProfileZoneName(std::size_t slot) {
     const char *name = gfx::profile::sites[slot].name;
     return name != nullptr ? name : "?";
 }
@@ -341,7 +341,7 @@ std::string TopZonesOf(const std::array<double, gfx::profile::kMaxSites> &frame,
     std::string out;
     for (std::size_t i = 0; i < order.size() && i < static_cast<std::size_t>(how_many); ++i) {
         out += out.empty() ? "" : ", ";
-        out += ZoneName(order[i]);
+        out += ProfileZoneName(order[i]);
         out += tenths ? std::format(" {:.1f}", frame[order[i]]) : std::format(" {:.0f} ms", frame[order[i]]);
     }
     return out.empty() ? std::format("none over {:g} ms", min_ms) : out;
@@ -373,7 +373,7 @@ double SiteTotal(const std::array<double, gfx::profile::kMaxSites> &totals, std:
     const int count = std::min(gfx::profile::site_count.load(std::memory_order_relaxed), gfx::profile::kMaxSites);
     double    total = 0.0;
     for (int index = 0; index < count; ++index) {
-        if (name == ZoneName(static_cast<std::size_t>(index))) {
+        if (name == ProfileZoneName(static_cast<std::size_t>(index))) {
             total += totals[static_cast<std::size_t>(index)];
         }
     }
@@ -506,7 +506,7 @@ std::string TopAreaZones(bool game_thread, int how_many) {
     std::string out;
     const double frames = static_cast<double>(g_area.frames);
     for (std::size_t i = 0; i < order.size() && i < static_cast<std::size_t>(how_many); ++i) {
-        out += std::format("{}{} {:.1f}", out.empty() ? "" : ", ", ZoneName(order[i]), value(order[i]) / frames);
+        out += std::format("{}{} {:.1f}", out.empty() ? "" : ", ", ProfileZoneName(order[i]), value(order[i]) / frames);
     }
     return out.empty() ? std::string("none") : out;
 }
