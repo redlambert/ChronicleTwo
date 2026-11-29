@@ -1,6 +1,7 @@
 #include <gtest/gtest.h>
 
 #include <algorithm>
+#include <cstddef>
 #include <cstdlib>
 #include <set>
 #include <string>
@@ -103,10 +104,26 @@ TEST(PcOptions, GamePageHoldsTheMonsterTransformationSettingsBeforeDebugMode) {
     for (const auto &row : game->rows) {
         keys.push_back(row.key);
     }
-    ASSERT_GE(keys.size(), 5u);
-    const std::vector<std::string> tail(keys.end() - 5, keys.end());
-    EXPECT_EQ(tail, (std::vector<std::string>{"game.more_monsters", "game.transformation_stats", "game.transformation_exp", "game.shared_badge_exp", "game.debug_mode"}));
-    for (std::size_t i = keys.size() - 4; i < keys.size() - 1; ++i) {
+    // The monster transformation settings come first, then the six character swap rows, then Debug mode last.
+    const std::vector<std::string> expected_tail = {
+        "game.more_monsters",
+        "game.transformation_stats",
+        "game.transformation_exp",
+        "game.shared_badge_exp",
+        "game.swap_human_effect",
+        "game.swap_human_sound",
+        "game.swap_ridepod_effect",
+        "game.swap_ridepod_sound",
+        "game.swap_monster_effect",
+        "game.swap_monster_sound",
+        "game.debug_mode",
+    };
+    ASSERT_GE(keys.size(), expected_tail.size());
+    const std::size_t              start = keys.size() - expected_tail.size();
+    const std::vector<std::string> tail(keys.begin() + static_cast<std::ptrdiff_t>(start), keys.end());
+    EXPECT_EQ(tail, expected_tail);
+    // The three transformation toggles, after More monsters.
+    for (std::size_t i = start + 1; i < start + 4; ++i) {
         const auto &row = game->rows[i];
         Config      config;
         EXPECT_EQ(row.value(config), "Off") << row.key;
