@@ -787,6 +787,14 @@ bool sndSeAvailable(unsigned int snd_id, int se_no);
 
 /**
  *
+ * Tells whether a loaded sound's effect table is still live. A reset of the arena that holds the table
+ * (for Max and Monica, the sub-weapon arena) leaves the sound loaded but silent.
+ *
+ */
+bool sndSoundLive(unsigned int snd_id);
+
+/**
+ *
  * Plays a sound effect at a volume and the middle pan.
  *
  * @mangled sndSePlayV__FUiiii

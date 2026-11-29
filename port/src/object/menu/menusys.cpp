@@ -50,6 +50,7 @@
 #include "prespr.hpp"
 #include "savedata.hpp"
 #include "scenesnd.hpp"
+#include "snd_mngr.hpp"
 #include "scriptinterpreter.hpp"
 #include "sound.hpp"
 #include "storage/password.hpp"
@@ -4649,6 +4650,17 @@ int CMenuItemInfo::CheckSoundLoad() {
 
     if (GetMenuLoopType() == MENU_LOOP_TOWN) {
         return 0;
+    }
+
+    // Max's and Monica's sounds share the sub-weapon arena (MorattaStack[3]). Any scene reload of the
+    // sub weapon (another equipment change, build-up, synthesis) resets that arena and silences the sound,
+    // though retail only reloads it when the sub weapon itself changed. Reload it whenever it died.
+    if (sound_load == 0 && (chara_no == USER_CHARA_MAX || chara_no == USER_CHARA_MONICA) && MenuMainScene != nullptr) {
+        if (const auto *field_chara = static_cast<CActionChara *>(MenuMainScene->GetCharacter(0));
+            field_chara != nullptr && !sndSoundLive(field_chara->sound_info.se_bank)) {
+            CT_LOG_INFO(Menu, "item menu exit: character {} sound was cleared by a part reload; reloading it", chara_no);
+            sound_load = true;
+        }
     }
 
     if (sound_load != 0) {

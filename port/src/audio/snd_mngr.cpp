@@ -1172,6 +1172,16 @@ bool sndSeAvailable(unsigned int snd_id, int se_no) {
     return se && se->type != SND_SE_TYPE_NONE;
 }
 
+bool sndSoundLive(unsigned int snd_id) {
+    if (snd_id == (unsigned int) -1) {
+        return false;
+    }
+
+    const sndBankInfo *bank = GetBankInfo(snd_id);
+
+    return bank != nullptr && bank->se_num > 0 && bank->GetSe(0).has_value();
+}
+
 void sndSePlaySeID(unsigned int snd_id, int se_no, int velocity, int vol, int pan, int pitch, int voice) {
     int                          port_no = {};
     int                          bank_no = {};
