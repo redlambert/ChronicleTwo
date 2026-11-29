@@ -50,3 +50,8 @@ changed and redo these changes on the new versions.
   port turns it off with `DC2_OUTLINE_ONE_PASS=0` (`include/gfx/gfx.hpp`, `include/gfx/context.hpp`,
   `src/cpp/gfx/draw.cpp`, `src/cpp/gfx/pipelines.cpp`, `src/cpp/gfx/displaylist.cpp`,
   `src/cpp/gfx/shaders/draw_body.glsl`, `src/cpp/gfx/shaders/outline_composite.frag`)
+- Texture converter, partial swizzle blocks: `scripts/kazarov_textures.py` now unswizzles an 8-bit picture whose height
+  ends in a half block (8 rows), which uses the first half of the block layout. Kazarov left such pictures linear,
+  which scrambled them; Max's 128x680 face sheet in event e240 broke his face in the giant fish scene. This file
+  runs on the PC that converts the game's textures, not in the Switch build, so copy it over
+  `tools/kazarov/scripts/kazarov_textures.py` there and convert the textures again
