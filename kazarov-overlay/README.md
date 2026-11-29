@@ -1,9 +1,10 @@
 # Kazarov overlay
 
-Files here replace or add to their copies in `tools/kazarov` (the Kazarov submodule) before the Switch build, so
-Kazarov updates and fixes ship without a Kazarov fork or a submodule pin change. The folder tree matches Kazarov's.
-`.github/workflows/switch.yml` copies this folder's subfolders over the submodule in its "Apply the Kazarov overlay"
-step (this README stays here).
+Files here replace or add to their copies in `tools/kazarov` (the Kazarov submodule) before the Switch and Windows
+builds, so Kazarov updates and fixes ship without a Kazarov fork or a submodule pin change. The folder tree matches
+Kazarov's. `.github/workflows/switch.yml` and `.github/workflows/windows.yml` copy this folder's subfolders over the
+submodule in their "Apply the Kazarov overlay" step (this README stays here). The port's code depends on the
+overlay, so a build without that step fails to compile.
 
 The submodule stays pinned at e0bce419. Every file here is a whole copy of Kazarov's file at upstream commit 584cd2e
 (the pin upstream ChronicleTwo uses), so after the overlay step the build matches Kazarov 584cd2e, plus this port's
